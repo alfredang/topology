@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Topology — An Interactive Introduction</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --panel-2: #1c2230;
+    --ink: #e6edf3;
+    --muted: #9aa7b4;
+    --accent: #5eead4;
+    --accent-2: #a78bfa;
+    --accent-3: #fb7185;
+    --line: #2d3748;
+    --good: #4ade80;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: radial-gradient(1200px 800px at 80% -10%, #16222e 0%, var(--bg) 55%);
+    color: var(--ink);
+    line-height: 1.6;
+  }
+  header {
+    padding: 64px 24px 40px;
+    text-align: center;
+    border-bottom: 1px solid var(--line);
+  }
+  header h1 {
+    font-size: clamp(2.2rem, 6vw, 4rem);
+    margin: 0 0 12px;
+    letter-spacing: -0.02em;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  header p { color: var(--muted); max-width: 640px; margin: 0 auto; font-size: 1.1rem; }
+
+  nav {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    padding: 12px;
+    background: rgba(13,17,23,0.85);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+  nav a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.85rem;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  nav a:hover { color: var(--ink); border-color: var(--line); background: var(--panel); }
+
+  main { max-width: 1000px; margin: 0 auto; padding: 24px; }
+
+  section {
+    margin: 56px 0;
+    scroll-margin-top: 70px;
+  }
+  section h2 {
+    font-size: 1.9rem;
+    margin: 0 0 8px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  section h2 .num {
+    font-size: 0.95rem;
+    color: var(--bg);
+    background: var(--accent);
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    flex: 0 0 auto;
+  }
+  .lead { color: var(--muted); margin-top: 0; }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 20px;
+    margin: 18px 0;
+  }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+
+  .def {
+    border-left: 3px solid var(--accent-2);
+    background: var(--panel-2);
+    padding: 14px 18px;
+    border-radius: 0 12px 12px 0;
+    margin: 16px 0;
+  }
+  .def strong { color: var(--accent-2); }
+
+  canvas { display: block; width: 100%; border-radius: 12px; background: #0a0e14; touch-action: none; }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
+  button {
+    background: var(--panel-2);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    padding: 8px 16px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-size: 0.88rem;
+    transition: all 0.18s;
+  }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  button.active { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+  .hint { color: var(--muted); font-size: 0.82rem; }
+  .readout { font-family: ui-monospace, "SF Mono", Menlo, monospace; color: var(--accent); font-size: 0.9rem; }
+
+  .tag { display:inline-block; font-size:0.72rem; padding:2px 9px; border-radius:999px; background:var(--panel-2); border:1px solid var(--line); color:var(--muted); margin-right:6px; }
+
+  ul.clean { padding-left: 20px; }
+  ul.clean li { margin: 6px 0; }
+  code { background: var(--panel-2); padding: 2px 6px; border-radius: 6px; font-size: 0.88em; color: var(--accent); }
+
+  footer { text-align: center; padding: 40px 24px; color: var(--muted); border-top: 1px solid var(--line); font-size: 0.9rem; }
+  .formula { font-style: italic; color: var(--ink); font-family: "Cambria Math", Georgia, serif; font-size: 1.05rem; }
+  .powered-by { margin: 14px 0 0; font-size: 0.85rem; }
+  .powered-by a { color: var(--accent); text-decoration: none; }
+  .powered-by a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Topology</h1>
+  <p>The mathematics of nearness, continuity, and shape — explored through interactive visuals and animation.</p>
+</header>
+
+<nav>
+  <a href="#topospace">Topological Space</a>
+  <a href="#opendef">Open Sets (Def)</a>
+  <a href="#openex">Examples</a>
+  <a href="#continuous">Continuous Maps</a>
+  <a href="#homeo">Homeomorphism</a>
+  <a href="#compact">Compactness</a>
+  <a href="#connected">Connectivity</a>
+</nav>
+
+<main>
+
+  <!-- TOPOLOGICAL SPACE -->
+  <section id="topospace">
+    <h2><span class="num">1</span> Topological Space</h2>
+    <p class="lead">A space stripped down to its bare essence: just a set of points and a rule about which subsets count as "open."</p>
+
+    <div class="def">
+      <strong>Definition.</strong> A <em>topological space</em> is a set <code>X</code> together with a collection <code>𝜏</code> of subsets of <code>X</code> (the <em>open sets</em>) satisfying:
+      <ul class="clean">
+        <li><span class="formula">∅</span> and <span class="formula">X</span> are both in <code>𝜏</code>.</li>
+        <li>Any <em>union</em> (even infinite) of sets in <code>𝜏</code> is in <code>𝜏</code>.</li>
+        <li>Any <em>finite intersection</em> of sets in <code>𝜏</code> is in <code>𝜏</code>.</li>
+      </ul>
+      The pair <code>(X, 𝜏)</code> is the topological space. Topology is "geometry without distance" — bending and stretching are allowed; tearing and gluing are not.
+    </div>
+
+    <div class="card">
+      <div class="grid">
+        <div>
+          <p>On the right, the same 4-point set <code>X = {a, b, c, d}</code> carries different topologies. Cycle through them and watch which subsets are declared open. A valid topology must always contain ∅ and X, and be closed under unions &amp; finite intersections.</p>
+          <div class="controls">
+            <button id="topoCycle">Next topology ▸</button>
+            <span class="readout" id="topoName"></span>
+          </div>
+          <p class="hint" id="topoDesc" style="margin-top:10px;"></p>
+        </div>
+        <div>
+          <canvas id="topoCanvas" height="300"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- OPEN SETS DEFINITION -->
+  <section id="opendef">
+    <h2><span class="num">2</span> Definition of Open Sets</h2>
+    <p class="lead">In the familiar plane, "open" means every point has a little breathing room — wiggle room in all directions without leaving the set.</p>
+
+    <div class="def">
+      <strong>Metric definition.</strong> A set <code>U ⊆ ℝⁿ</code> is <em>open</em> if for every point <span class="formula">p ∈ U</span> there exists a radius <span class="formula">ε &gt; 0</span> such that the entire open ball <span class="formula">B(p, ε)</span> lies inside <code>U</code>. Intuitively: no point of an open set sits on its own edge.
+    </div>
+
+    <div class="card">
+      <div class="grid">
+        <div>
+          <p>Move your cursor (or drag) inside the disk. A point near the middle has room for a full ε-ball — it's an <em>interior</em> point. Drag toward the boundary and the largest fitting ball shrinks to nothing: that point is <em>not</em> interior, which is exactly why the closed disk's boundary keeps it from being open.</p>
+          <div class="controls">
+            <button id="ballToggle" class="active">Show ε-ball</button>
+            <span class="readout" id="ballReadout">ε = —</span>
+          </div>
+          <p class="hint">Green ball fully inside → interior point. Red → the ball pokes out past the edge.</p>
+        </div>
+        <div>
+          <canvas id="ballCanvas" height="300"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- EXAMPLES OF OPEN SETS -->
+  <section id="openex">
+    <h2><span class="num">3</span> Examples of Open Sets</h2>
+    <p class="lead">Open, closed, or neither? Click each shape to test it against the "breathing room" rule.</p>
+
+    <div class="card">
+      <canvas id="exCanvas" height="320"></canvas>
+      <div class="controls">
+        <span class="tag">① open interval</span>
+        <span class="tag">② open disk</span>
+        <span class="tag">③ closed disk</span>
+        <span class="tag">④ half-open</span>
+        <span class="readout" id="exReadout" style="margin-left:auto;">Click a shape →</span>
+      </div>
+      <p class="hint" id="exDesc" style="margin-top:10px;">Each example shows whether boundary points are <em>included</em> (solid edge = closed boundary) or <em>excluded</em> (dashed edge = open boundary).</p>
+    </div>
+
+    <div class="grid">
+      <div class="def"><strong>Open.</strong> <span class="formula">(a, b)</span> in ℝ; the open ball <span class="formula">B(p,ε)</span>; any union of open balls; the whole space ℝⁿ; the empty set ∅.</div>
+      <div class="def" style="border-left-color:var(--accent-3)"><strong>Not open.</strong> A closed interval <span class="formula">[a, b]</span>; a single point <span class="formula">{p}</span>; a half-open <span class="formula">[a, b)</span>; any set containing a boundary point of itself.</div>
+    </div>
+  </section>
+
+  <!-- CONTINUOUS MAPPING -->
+  <section id="continuous">
+    <h2><span class="num">4</span> Continuous Mapping</h2>
+    <p class="lead">Forget epsilons and deltas — topology defines continuity purely through open sets.</p>
+
+    <div class="def">
+      <strong>Definition.</strong> A map <span class="formula">f : X → Y</span> is <em>continuous</em> if the preimage <span class="formula">f⁻¹(V)</span> of every open set <code>V ⊆ Y</code> is open in <code>X</code>. Equivalently in ℝ: nearby inputs map to nearby outputs — the graph has no jumps.
+    </div>
+
+    <div class="card">
+      <div class="grid">
+        <div>
+          <p>The animation feeds a sliding open interval (top axis, domain) through a function and shows its image on the output axis. For a <em>continuous</em> map the image stays a single connected open blob. Toggle a jump discontinuity and watch an open input produce a "broken" preimage — the hallmark of a non-continuous map.</p>
+          <div class="controls">
+            <button id="contCont" class="active">Continuous</button>
+            <button id="contJump">Has a jump</button>
+            <span class="readout" id="contReadout"></span>
+          </div>
+        </div>
+        <div>
+          <canvas id="contCanvas" height="300"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOMEOMORPHISM -->
+  <section id="homeo">
+    <h2><span class="num">5</span> Homeomorphism</h2>
+    <p class="lead">When two spaces are "the same" to a topologist: continuously deformable into one another, no cutting, no gluing.</p>
+
+    <div class="def">
+      <strong>Definition.</strong> A <em>homeomorphism</em> is a bijection <span class="formula">f : X → Y</span> that is continuous and whose inverse is also continuous. If one exists, <code>X</code> and <code>Y</code> are <em>homeomorphic</em> — topologically identical. The classic punchline: a coffee mug <em>is</em> a doughnut, because each has exactly one hole.
+    </div>
+
+    <div class="card">
+      <div class="grid">
+        <div>
+          <p>Watch a coffee mug morph continuously into a torus (doughnut). The single hole — the handle becomes the doughnut's hole — is preserved throughout. No point is ever torn from its neighbors, so the transformation is a genuine homeomorphism.</p>
+          <div class="controls">
+            <button id="mugPlay" class="active">Pause</button>
+            <input id="mugSlide" type="range" min="0" max="100" value="0" style="flex:1; min-width:140px;" />
+            <span class="readout" id="mugReadout">mug</span>
+          </div>
+          <p class="hint">Genus (number of holes) = 1 the whole way → topologically invariant.</p>
+        </div>
+        <div>
+          <canvas id="mugCanvas" height="300"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMPACTNESS -->
+  <section id="compact">
+    <h2><span class="num">6</span> Compactness</h2>
+    <p class="lead">A subtle finiteness: no matter how you cover the space with open sets, a finite handful already suffices.</p>
+
+    <div class="def">
+      <strong>Definition.</strong> A space is <em>compact</em> if every open cover has a finite subcover. In <span class="formula">ℝⁿ</span> (Heine–Borel) this is exactly <em>closed and bounded</em>. Compactness is what lets continuous functions attain their max and min.
+    </div>
+
+    <div class="card">
+      <div class="grid">
+        <div>
+          <p>The strip is covered by infinitely many overlapping open intervals. On a <em>compact</em> (closed, bounded) interval you can throw most of them away and keep only finitely many that still cover everything — press "Extract finite subcover." On the open-ended ray, the cover near the missing endpoint needs ever-smaller sets: no finite subcover exists.</p>
+          <div class="controls">
+            <button id="cmpCompact" class="active">Compact [0,1]</button>
+            <button id="cmpOpen">Non-compact [0,1)</button>
+            <button id="cmpExtract">Extract finite subcover</button>
+          </div>
+          <p class="hint" id="cmpReadout">Infinite open cover shown.</p>
+        </div>
+        <div>
+          <canvas id="cmpCanvas" height="300"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONNECTIVITY -->
+  <section id="connected">
+    <h2><span class="num">7</span> Connectivity</h2>
+    <p class="lead">A space is connected if it's "all one piece" — it can't be split into two separate open chunks.</p>
+
+    <div class="def">
+      <strong>Definition.</strong> A space <code>X</code> is <em>connected</em> if it cannot be written as the union of two disjoint, non-empty open sets. Equivalently, you can travel between any two points without ever leaving the space (<em>path-connected</em>, in nice cases).
+    </div>
+
+    <div class="card">
+      <div class="grid">
+        <div>
+          <p>Click "Cut" to slice the blob into two disjoint open pieces — now it's <em>disconnected</em>. A travelling probe tries to walk from the left point to the right point along the space; when a gap appears it gets stuck, proving the two halves are genuinely separated.</p>
+          <div class="controls">
+            <button id="conJoin" class="active">Connected</button>
+            <button id="conCut">Cut (disconnect)</button>
+            <span class="readout" id="conReadout"></span>
+          </div>
+        </div>
+        <div>
+          <canvas id="conCanvas" height="300"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  Built as an interactive primer on point-set topology · open sets · continuity · homeomorphism · compactness · connectivity.<br/>
+  Crafted with plain HTML, CSS &amp; canvas — no libraries.
+  <p class="powered-by">Powered by <a href="https://www.tertiaryinfotech.com/" target="_blank" rel="noopener">Tertiary Infotech Academy Pte Ltd</a></p>
+</footer>
+
+<script>
+// ---------- shared helpers ----------
+function fitCanvas(c) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = c.clientWidth;
+  const h = c.height; // CSS height fixed via attribute? use offsetHeight
+  const hh = c.getAttribute('height') ? parseInt(c.getAttribute('height')) : c.clientHeight;
+  c.width = w * dpr;
+  c.height = hh * dpr;
+  const ctx = c.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c._w = w; c._h = hh;
+  return ctx;
+}
+const COL = { accent:'#5eead4', accent2:'#a78bfa', accent3:'#fb7185', good:'#4ade80', muted:'#9aa7b4', ink:'#e6edf3', line:'#2d3748' };
+
+// ========== 1. TOPOLOGICAL SPACE ==========
+(function(){
+  const c = document.getElementById('topoCanvas');
+  let ctx = fitCanvas(c);
+  const pts = { a:[0.28,0.30], b:[0.72,0.30], c:[0.28,0.72], d:[0.72,0.72] };
+  const labels = ['a','b','c','d'];
+  const topos = [
+    { name:'Trivial topology', desc:'Only ∅ and X are open — the coarsest possible topology. Valid but blind: it cannot tell points apart.', opens:[[], ['a','b','c','d']] },
+    { name:'Discrete topology', desc:'EVERY subset is open — the finest topology. Each point is its own open set.', opens:'all' },
+    { name:'A valid in-between', desc:'{a} and {a,b} are open. Closed under unions & finite intersections, and contains ∅ and X. A genuine topology.', opens:[[],['a'],['a','b'],['a','b','c','d']] },
+  ];
+  let idx = 0, t = 0;
+  function currentOpens(){
+    let o = topos[idx].opens;
+    if (o === 'all') {
+      const res = []; const arr = labels;
+      for (let m=0;m<16;m++){ const s=[]; for(let k=0;k<4;k++) if(m&(1<<k)) s.push(arr[k]); res.push(s); }
+      return res;
+    }
+    return o;
+  }
+  function draw(){
+    const W=c._w,H=c._h; ctx.clearRect(0,0,W,H);
+    // highlight a few representative open sets as colored hulls
+    const opens = currentOpens();
+    // pick up to 3 non-trivial proper subsets to draw blobs for
+    const proper = opens.filter(s=>s.length>0 && s.length<4);
+    const showSets = proper.slice(0, Math.min(3, proper.length));
+    const cols = ['rgba(94,234,212,0.18)','rgba(167,139,250,0.18)','rgba(251,113,133,0.18)'];
+    const edge = [COL.accent, COL.accent2, COL.accent3];
+    showSets.forEach((s,i)=>{
+      ctx.beginPath();
+      const P = s.map(l=>pts[l]).map(p=>[p[0]*W,p[1]*H]);
+      // draw rounded blob around member points
+      P.forEach(p=>{ ctx.moveTo(p[0]+30,p[1]); ctx.arc(p[0],p[1],30,0,Math.PI*2); });
+      ctx.fillStyle = cols[i]; ctx.fill();
+      ctx.strokeStyle = edge[i]; ctx.lineWidth=1.5; ctx.setLineDash([5,4]); ctx.stroke(); ctx.setLineDash([]);
+    });
+    // outer X boundary
+    ctx.strokeStyle = COL.line; ctx.lineWidth=2; ctx.setLineDash([2,4]);
+    ctx.strokeRect(W*0.12, H*0.12, W*0.76, H*0.76); ctx.setLineDash([]);
+    ctx.fillStyle = COL.muted; ctx.font='13px monospace'; ctx.fillText('X', W*0.13, H*0.11);
+    // points
+    labels.forEach(l=>{
+      const p=pts[l]; const x=p[0]*W,y=p[1]*H;
+      const pulse = 5+Math.sin(t/20)*0.5;
+      ctx.beginPath(); ctx.arc(x,y,7,0,Math.PI*2); ctx.fillStyle=COL.ink; ctx.fill();
+      ctx.fillStyle=COL.muted; ctx.font='14px monospace'; ctx.fillText(l, x+11, y+5);
+    });
+    t++;
+    requestAnimationFrame(draw);
+  }
+  function refresh(){
+    document.getElementById('topoName').textContent = topos[idx].name;
+    document.getElementById('topoDesc').textContent = topos[idx].desc;
+  }
+  document.getElementById('topoCycle').onclick=()=>{ idx=(idx+1)%topos.length; refresh(); };
+  refresh(); draw();
+  window.addEventListener('resize',()=>{ctx=fitCanvas(c);});
+})();
+
+// ========== 2. OPEN SETS (epsilon ball) ==========
+(function(){
+  const c=document.getElementById('ballCanvas'); let ctx=fitCanvas(c);
+  let mx=0.5,my=0.5, show=true;
+  const cx=()=>c._w*0.5, cy=()=>c._h*0.5, R=()=>Math.min(c._w,c._h)*0.4;
+  function setFromEvent(e){
+    const r=c.getBoundingClientRect();
+    const px=(e.touches?e.touches[0].clientX:e.clientX)-r.left;
+    const py=(e.touches?e.touches[0].clientY:e.clientY)-r.top;
+    mx=px/c._w; my=py/c._h;
+  }
+  c.addEventListener('mousemove',setFromEvent);
+  c.addEventListener('touchmove',e=>{setFromEvent(e);e.preventDefault();},{passive:false});
+  document.getElementById('ballToggle').onclick=function(){ show=!show; this.classList.toggle('active',show); };
+  function draw(){
+    const W=c._w,H=c._h; ctx.clearRect(0,0,W,H);
+    // the big disk (the set U)
+    ctx.beginPath(); ctx.arc(cx(),cy(),R(),0,Math.PI*2);
+    ctx.fillStyle='rgba(94,234,212,0.08)'; ctx.fill();
+    ctx.strokeStyle=COL.accent; ctx.lineWidth=2; ctx.stroke();
+    // point p (clamped inside disk for sensible eps)
+    let pxp=mx*W, pyp=my*H;
+    const dx=pxp-cx(), dy=pyp-cy(); const dist=Math.hypot(dx,dy);
+    const inside = dist < R();
+    // eps = distance to boundary (if inside)
+    const eps = Math.max(0, R()-dist);
+    if (show){
+      ctx.beginPath(); ctx.arc(pxp,pyp, Math.max(2,Math.min(eps, R())) ,0,Math.PI*2);
+      const ok = inside && eps>2;
+      ctx.fillStyle = ok?'rgba(74,222,128,0.25)':'rgba(251,113,133,0.22)';
+      ctx.fill();
+      ctx.strokeStyle = ok?COL.good:COL.accent3; ctx.lineWidth=1.5; ctx.stroke();
+    }
+    ctx.beginPath(); ctx.arc(pxp,pyp,4,0,Math.PI*2); ctx.fillStyle=COL.ink; ctx.fill();
+    ctx.fillStyle=COL.muted; ctx.font='13px monospace'; ctx.fillText('p', pxp+8, pyp-8);
+    document.getElementById('ballReadout').textContent = inside? ('ε ≈ '+(eps/R()).toFixed(2)+'  (interior ✓)') : 'ε = 0  (on/outside edge ✗)';
+    requestAnimationFrame(draw);
+  }
+  draw();
+  window.addEventListener('resize',()=>{ctx=fitCanvas(c);});
+})();
+
+// ========== 3. EXAMPLES ==========
+(function(){
+  const c=document.getElementById('exCanvas'); let ctx=fitCanvas(c);
+  let sel=-1;
+  const data=[
+    {kind:'interval', open:true,  label:'(a, b)',  verdict:'OPEN — endpoints excluded, every point has wiggle room.'},
+    {kind:'disk',     open:true,  label:'B(p, ε)', verdict:'OPEN — the open disk; dashed edge is not included.'},
+    {kind:'disk',     open:false, label:'closed disk', verdict:'NOT OPEN — boundary points are included and have no room.'},
+    {kind:'interval', open:'half',label:'[a, b)',  verdict:'NEITHER — closed at a, open at b. Not open, not closed.'},
+  ];
+  function regions(){
+    const W=c._w,H=c._h; const cw=W/4;
+    return data.map((d,i)=>({x:cw*i, y:0, w:cw, h:H, cx:cw*i+cw/2, cy:H/2}));
+  }
+  c.addEventListener('click',e=>{
+    const r=c.getBoundingClientRect(); const px=e.clientX-r.left;
+    sel=Math.min(3,Math.floor(px/(c._w/4)));
+    document.getElementById('exReadout').textContent=data[sel].label;
+    document.getElementById('exDesc').innerHTML=data[sel].verdict;
+  });
+  function draw(){
+    const W=c._w,H=c._h; ctx.clearRect(0,0,W,H);
+    const rs=regions();
+    rs.forEach((r,i)=>{
+      const d=data[i]; const on=(i===sel);
+      ctx.fillStyle = on?'rgba(94,234,212,0.06)':'transparent';
+      ctx.fillRect(r.x,r.y,r.w,r.h);
+      ctx.strokeStyle=COL.line; ctx.beginPath(); ctx.moveTo(r.x,8); ctx.lineTo(r.x,H-8); ctx.stroke();
+      const col = d.open===true?COL.good:(d.open==='half'?COL.accent2:COL.accent3);
+      if(d.kind==='interval'){
+        const y=r.cy; const x1=r.x+r.w*0.2, x2=r.x+r.w*0.8;
+        ctx.strokeStyle=col; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(x1,y); ctx.lineTo(x2,y); ctx.stroke();
+        // endpoints: filled=closed, hollow=open
+        drawEnd(x1,y, d.open==='half'? true:false, col);          // a
+        drawEnd(x2,y, false, col);                                 // b open in both
+      } else {
+        ctx.beginPath(); ctx.arc(r.cx,r.cy, Math.min(r.w,H)*0.3,0,Math.PI*2);
+        ctx.fillStyle = d.open? 'rgba(94,234,212,0.12)':'rgba(251,113,133,0.14)'; ctx.fill();
+        ctx.strokeStyle=col; ctx.lineWidth=3;
+        if(d.open) ctx.setLineDash([6,5]); ctx.stroke(); ctx.setLineDash([]);
+      }
+      ctx.fillStyle = on?COL.accent:COL.muted; ctx.font='12px monospace';
+      ctx.textAlign='center'; ctx.fillText(d.label, r.cx, H-14);
+      ctx.fillText('('+(i+1)+')', r.cx, 22);
+      ctx.textAlign='left';
+    });
+    requestAnimationFrame(draw);
+  }
+  function drawEnd(x,y,filled,col){
+    ctx.beginPath(); ctx.arc(x,y,6,0,Math.PI*2);
+    if(filled){ ctx.fillStyle=col; ctx.fill(); }
+    else { ctx.fillStyle='#0a0e14'; ctx.fill(); ctx.strokeStyle=col; ctx.lineWidth=2.5; ctx.stroke(); }
+  }
+  draw();
+  window.addEventListener('resize',()=>{ctx=fitCanvas(c);});
+})();
+
+// ========== 4. CONTINUOUS MAPPING ==========
+(function(){
+  const c=document.getElementById('contCanvas'); let ctx=fitCanvas(c);
+  let mode='cont', t=0;
+  document.getElementById('contCont').onclick=function(){mode='cont';setActive(this);};
+  document.getElementById('contJump').onclick=function(){mode='jump';setActive(this);};
+  function setActive(el){ document.querySelectorAll('#continuous button').forEach(b=>b.classList.remove('active')); el.classList.add('active'); }
+  function f(x){ // x in [0,1]
+    if(mode==='cont') return 0.5+0.4*Math.sin(x*Math.PI*1.6-0.4);
+    return x<0.5 ? 0.25+0.2*x : 0.7+0.2*(x-0.5); // jump at 0.5
+  }
+  function draw(){
+    const W=c._w,H=c._h; ctx.clearRect(0,0,W,H);
+    const topY=H*0.18, botY=H*0.82, mL=W*0.1, mR=W*0.9, span=mR-mL;
+    // axes
+    ctx.strokeStyle=COL.line; ctx.lineWidth=1.5;
+    [topY,botY].forEach(y=>{ctx.beginPath();ctx.moveTo(mL,y);ctx.lineTo(mR,y);ctx.stroke();});
+    ctx.fillStyle=COL.muted; ctx.font='12px monospace';
+    ctx.fillText('domain X (open interval slides →)', mL, topY-12);
+    ctx.fillText('codomain Y (image)', mL, botY+26);
+    // sliding open interval on domain
+    const center=0.5+0.32*Math.sin(t/60); const halfw=0.10;
+    const a=Math.max(0,center-halfw), b=Math.min(1,center+halfw);
+    const X=x=>mL+x*span;
+    // domain interval
+    ctx.strokeStyle=COL.accent; ctx.lineWidth=5; ctx.beginPath();
+    ctx.moveTo(X(a),topY); ctx.lineTo(X(b),topY); ctx.stroke();
+    hollow(X(a),topY,COL.accent); hollow(X(b),topY,COL.accent);
+    // draw function curve mapping (sampled) between axes
+    ctx.strokeStyle='rgba(167,139,250,0.5)'; ctx.lineWidth=1;
+    // image on codomain
+    let imgs=[];
+    for(let s=0;s<=40;s++){ const x=a+(b-a)*s/40; imgs.push(f(x)); }
+    const imin=Math.min(...imgs), imax=Math.max(...imgs);
+    const jumpInside = mode==='jump' && a<0.5 && b>0.5;
+    // connecting rays
+    for(let s=0;s<=10;s++){ const x=a+(b-a)*s/10; const y=f(x);
+      ctx.beginPath(); ctx.moveTo(X(x),topY+6); ctx.lineTo(X(y),botY-6); ctx.stroke(); }
+    // image segment(s)
+    ctx.lineWidth=5;
+    if(jumpInside){
+      ctx.strokeStyle=COL.accent3;
+      // two broken pieces
+      const lo1=f(a), hi1=f(0.4999), lo2=f(0.5001), hi2=f(b);
+      ctx.beginPath(); ctx.moveTo(X(Math.min(lo1,hi1)),botY); ctx.lineTo(X(Math.max(lo1,hi1)),botY); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(X(Math.min(lo2,hi2)),botY); ctx.lineTo(X(Math.max(lo2,hi2)),botY); ctx.stroke();
+      document.getElementById('contReadout').textContent='preimage broken → NOT continuous';
+    } else {
+      ctx.strokeStyle=COL.good;
+      ctx.beginPath(); ctx.moveTo(X(imin),botY); ctx.lineTo(X(imax),botY); ctx.stroke();
+      hollow(X(imin),botY,COL.good); hollow(X(imax),botY,COL.good);
+      document.getElementById('contReadout').textContent='image is one open blob ✓';
+    }
+    t++;
+    requestAnimationFrame(draw);
+  }
+  function hollow(x,y,col){ ctx.beginPath();ctx.arc(x,y,6,0,Math.PI*2);ctx.fillStyle='#0a0e14';ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=2.5;ctx.stroke(); }
+  draw();
+  window.addEventListener('resize',()=>{ctx=fitCanvas(c);});
+})();
+
+// ========== 5. HOMEOMORPHISM (mug -> torus) ==========
+(function(){
+  const c=document.getElementById('mugCanvas'); let ctx=fitCanvas(c);
+  let p=0, playing=true, dir=1;
+  const slide=document.getElementById('mugSlide');
+  const btn=document.getElementById('mugPlay');
+  btn.onclick=function(){ playing=!playing; this.textContent=playing?'Pause':'Play'; this.classList.toggle('active',playing); };
+  slide.oninput=function(){ p=this.value/100; playing=false; btn.textContent='Play'; btn.classList.remove('active'); };
+  function lerp(a,b,t){return a+(b-a)*t;}
+  function draw(){
+    const W=c._w,H=c._h; ctx.clearRect(0,0,W,H);
+    const cx=W/2, cy=H/2;
+    // t: 0 = mug, 1 = torus
+    const t = p;
+    // Outer body: morph a rounded cup into a torus ring
+    // We draw a deformable blob using parametric points
+    const R = Math.min(W,H)*0.30;
+    const ring = R*lerp(0.0,1.0,t); // inner hole grows
+    // body color
+    ctx.save();
+    ctx.translate(cx,cy);
+    // main torus/cup outer outline
+    ctx.beginPath();
+    for(let i=0;i<=60;i++){
+      const a=i/60*Math.PI*2;
+      // cup is taller (squished circle) at t=0, perfect torus circle at t=1
+      const rx=R*lerp(0.85,1.0,t);
+      const ry=R*lerp(1.05,1.0,t);
+      const x=Math.cos(a)*rx, y=Math.sin(a)*ry;
+      if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+    }
+    ctx.closePath();
+    const grad=ctx.createLinearGradient(-R,-R,R,R);
+    grad.addColorStop(0,'rgba(167,139,250,0.35)'); grad.addColorStop(1,'rgba(94,234,212,0.25)');
+    ctx.fillStyle=grad; ctx.fill();
+    ctx.strokeStyle=COL.accent2; ctx.lineWidth=2; ctx.stroke();
+    // the HOLE: at t=0 it's the handle's hole (offset right); at t=1 it's the central doughnut hole
+    const holeR = lerp(R*0.16, R*0.42, t);
+    const holeX = lerp(R*0.95, 0, t);   // handle on the right slides to center
+    const holeY = lerp(R*0.05, 0, t);
+    // handle bridge (visible mostly at mug stage): draw an arc connecting body to hole region
+    if(t<0.6){
+      ctx.globalAlpha=1-t/0.6;
+      ctx.beginPath();
+      ctx.arc(R*0.78, 0, R*0.42, -Math.PI*0.7, Math.PI*0.7);
+      ctx.lineWidth=lerp(R*0.30,R*0.05,t)+8;
+      ctx.strokeStyle='rgba(167,139,250,0.5)'; ctx.stroke();
+      ctx.globalAlpha=1;
+    }
+    // punch the hole (draw background-colored ellipse)
+    ctx.beginPath(); ctx.ellipse(holeX,holeY,holeR,holeR*lerp(0.8,1,t),0,0,Math.PI*2);
+    ctx.fillStyle='#0a0e14'; ctx.fill();
+    ctx.strokeStyle=COL.accent; ctx.lineWidth=2; ctx.stroke();
+    // coffee surface at mug stage
+    if(t<0.4){
+      ctx.globalAlpha=(0.4-t)/0.4*0.8;
+      ctx.beginPath(); ctx.ellipse(-R*0.1,-R*0.45, R*0.55, R*0.16,0,0,Math.PI*2);
+      ctx.fillStyle='#6f4e37'; ctx.fill();
+      ctx.globalAlpha=1;
+    }
+    ctx.restore();
+    // genus label
+    ctx.fillStyle=COL.muted; ctx.font='13px monospace';
+    ctx.fillText('genus = 1 (one hole preserved)', 14, H-16);
+    document.getElementById('mugReadout').textContent = t<0.33?'coffee mug':(t<0.7?'morphing…':'torus 🍩');
+    if(playing){ p+=0.006*dir; if(p>=1){p=1;dir=-1;} if(p<=0){p=0;dir=1;} slide.value=p*100; }
+    requestAnimationFrame(draw);
+  }
+  draw();
+  window.addEventListener('resize',()=>{ctx=fitCanvas(c);});
+})();
+
+// ========== 6. COMPACTNESS ==========
+(function(){
+  const c=document.getElementById('cmpCanvas'); let ctx=fitCanvas(c);
+  let mode='compact', extracted=false, t=0;
+  const setA=el=>{document.querySelectorAll('#compact button').forEach(b=>{if(b.id!=='cmpExtract')b.classList.remove('active');}); el.classList.add('active');};
+  document.getElementById('cmpCompact').onclick=function(){mode='compact';extracted=false;setA(this);msg();};
+  document.getElementById('cmpOpen').onclick=function(){mode='open';extracted=false;setA(this);msg();};
+  document.getElementById('cmpExtract').onclick=function(){ extracted=true; msg(); };
+  function msg(){
+    const r=document.getElementById('cmpReadout');
+    if(extracted){
+      r.innerHTML = mode==='compact'
+        ? '✅ Finite subcover found — only 4 intervals needed to cover all of [0,1]. Compact!'
+        : '❌ No finite subcover: near the missing endpoint 1 you always need infinitely many shrinking sets.';
+    } else r.textContent='Infinite open cover shown.';
+  }
+  function draw(){
+    const W=c._w,H=c._h; ctx.clearRect(0,0,W,H);
+    const y=H*0.5, mL=W*0.1, mR=W*0.9, span=mR-mL;
+    // the interval
+    ctx.strokeStyle=COL.ink; ctx.lineWidth=4; ctx.beginPath();
+    ctx.moveTo(mL,y); ctx.lineTo(mR,y); ctx.stroke();
+    // endpoints
+    endpt(mL,y,true,COL.ink);
+    endpt(mR,y, mode==='compact', mode==='compact'?COL.good:COL.accent3); // closed vs open end
+    // open cover: many intervals as arcs above
+    let covers=[];
+    if(!extracted){
+      const N = mode==='compact'?9:9;
+      for(let i=0;i<N;i++){ const cc=(i+0.5)/N; covers.push({c:cc,w:0.10}); }
+      if(mode==='open'){ // pile shrinking sets near right end
+        for(let k=1;k<=5;k++) covers.push({c:1-Math.pow(0.5,k)*0.5, w:Math.pow(0.5,k)*0.6});
+      }
+    } else {
+      if(mode==='compact'){ covers=[{c:0.13,w:0.17},{c:0.4,w:0.17},{c:0.63,w:0.17},{c:0.9,w:0.16}]; }
+      else { for(let k=1;k<=8;k++) covers.push({c:1-Math.pow(0.62,k)*0.7, w:Math.pow(0.62,k)*0.55}); }
+    }
+    const X=x=>mL+x*span;
+    covers.forEach((cv,i)=>{
+      const x1=X(Math.max(0,cv.c-cv.w/2)), x2=X(Math.min(1,cv.c+cv.w/2));
+      const off=18+(i%3)*16;
+      const col = extracted&&mode==='compact'?COL.good:(mode==='open'&&extracted?COL.accent3:COL.accent);
+      ctx.strokeStyle=col; ctx.lineWidth=3; ctx.globalAlpha=0.85;
+      ctx.beginPath(); ctx.moveTo(x1,y-off); ctx.lineTo(x2,y-off); ctx.stroke();
+      // little drop lines
+      ctx.globalAlpha=0.25; ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(x1,y-off);ctx.lineTo(x1,y);ctx.moveTo(x2,y-off);ctx.lineTo(x2,y);ctx.stroke();
+      ctx.globalAlpha=1;
+    });
+    ctx.fillStyle=COL.muted; ctx.font='12px monospace';
+    ctx.fillText('0',mL-3,y+24); ctx.fillText('1',mR-3,y+24);
+    ctx.fillText(mode==='compact'?'[0, 1]  closed & bounded':'[0, 1)  open end →', mL, H-14);
+    requestAnimationFrame(draw);
+  }
+  function endpt(x,y,filled,col){ ctx.beginPath();ctx.arc(x,y,7,0,Math.PI*2);
+    if(filled){ctx.fillStyle=col;ctx.fill();}else{ctx.fillStyle='#0a0e14';ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=2.5;ctx.stroke();}}
+  msg(); draw();
+  window.addEventListener('resize',()=>{ctx=fitCanvas(c);});
+})();
+
+// ========== 7. CONNECTIVITY ==========
+(function(){
+  const c=document.getElementById('conCanvas'); let ctx=fitCanvas(c);
+  let cut=false, gap=0, probe=0, t=0;
+  document.getElementById('conJoin').onclick=function(){cut=false;setA(this);};
+  document.getElementById('conCut').onclick=function(){cut=true;setA(this);};
+  function setA(el){document.querySelectorAll('#connected button').forEach(b=>b.classList.remove('active'));el.classList.add('active');}
+  function draw(){
+    const W=c._w,H=c._h; ctx.clearRect(0,0,W,H);
+    const y=H*0.5, mL=W*0.12, mR=W*0.88, span=mR-mL;
+    gap += ((cut?0.13:0)-gap)*0.08;
+    const midGapHalf = span*gap/2;
+    const mid=(mL+mR)/2;
+    // blob as a thick rounded band, split into two when cut
+    ctx.lineCap='round';
+    if(gap<0.01){
+      band(mL,mR,y, 'rgba(94,234,212,0.20)',COL.accent);
+    } else {
+      band(mL, mid-midGapHalf, y, 'rgba(94,234,212,0.20)',COL.accent);
+      band(mid+midGapHalf, mR, y, 'rgba(167,139,250,0.20)',COL.accent2);
+    }
+    // two marked points
+    const pL=mL+span*0.12, pR=mL+span*0.88;
+    dot(pL,y,COL.good,'A'); dot(pR,y,COL.accent3,'B');
+    // travelling probe tries to go A -> B
+    probe += 0.012;
+    let px = pL + (Math.sin(probe)*0.5+0.5)*(pR-pL);
+    let stuck=false;
+    if(cut){
+      const leftEdge=mid-midGapHalf;
+      if(px>leftEdge-6){ px=leftEdge-6; stuck=true; }
+    }
+    ctx.beginPath(); ctx.arc(px,y,9,0,Math.PI*2);
+    ctx.fillStyle = stuck?COL.accent3:COL.ink; ctx.fill();
+    ctx.strokeStyle='#0a0e14'; ctx.lineWidth=2; ctx.stroke();
+    // halo
+    ctx.beginPath();ctx.arc(px,y,9+3+Math.sin(t/8)*2,0,Math.PI*2);
+    ctx.strokeStyle=stuck?'rgba(251,113,133,0.5)':'rgba(230,237,243,0.3)';ctx.lineWidth=1.5;ctx.stroke();
+    ctx.fillStyle=COL.muted; ctx.font='12px monospace';
+    ctx.fillText(cut?'X = U ∪ V , disjoint open sets':'X is one piece — no valid split', mL, H-16);
+    document.getElementById('conReadout').textContent = cut? 'disconnected ✗ (probe stuck)':'connected ✓';
+    t++; requestAnimationFrame(draw);
+  }
+  function band(x1,x2,y,fill,stroke){
+    ctx.lineWidth=46; ctx.strokeStyle=fill; ctx.beginPath();ctx.moveTo(x1,y);ctx.lineTo(x2,y);ctx.stroke();
+    ctx.lineWidth=46; ctx.strokeStyle='transparent';
+    ctx.lineWidth=2; ctx.strokeStyle=stroke;
+    // outline (capsule)
+    roundCap(x1,x2,y,23,stroke);
+  }
+  function roundCap(x1,x2,y,r,stroke){
+    ctx.beginPath();
+    ctx.moveTo(x1,y-r); ctx.lineTo(x2,y-r);
+    ctx.arc(x2,y,r,-Math.PI/2,Math.PI/2);
+    ctx.lineTo(x1,y+r);
+    ctx.arc(x1,y,r,Math.PI/2,-Math.PI/2);
+    ctx.strokeStyle=stroke; ctx.lineWidth=2; ctx.stroke();
+  }
+  function dot(x,y,col,lab){ ctx.beginPath();ctx.arc(x,y,6,0,Math.PI*2);ctx.fillStyle=col;ctx.fill();
+    ctx.fillStyle=COL.muted;ctx.font='13px monospace';ctx.fillText(lab,x-4,y-16); }
+  draw();
+  window.addEventListener('resize',()=>{ctx=fitCanvas(c);});
+})();
+</script>
+</body>
+</html>
